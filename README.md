@@ -1,13 +1,10 @@
 # Vigil
 
-> A high-performance Network Intrusion Detection & Response System (NIDS/SOC-in-a-box) written in Rust.
+> A high-performance Network Intrusion Detection & Response System (NIDS/SOC-in-a-box) written in Python.
 
-![Build](https://img.shields.io/badge/build-passing-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Language](https://img.shields.io/badge/language-Rust-orange)
-![Status](https://img.shields.io/badge/status-planned-lightgrey)
 
-Vigil is a full-stack network security monitoring platform built from scratch in Rust. It captures and decodes network traffic, detects intrusions via signature-based and anomaly-based engines, correlates security events across flows, and triggers automated responses — all within a single, self-contained system.
+
+Vigil is a full-stack network security monitoring platform built from scratch in Python. It captures and decodes network traffic, detects intrusions via signature-based and anomaly-based engines, correlates security events across flows, and triggers automated responses — all within a single, self-contained system.
 
 ---
 
@@ -120,37 +117,8 @@ Target throughput on commodity hardware (pcap replay mode):
 
 ### Prerequisites
 
-- Rust 1.78+ (stable)
-- libpcap (`sudo apt install libpcap-dev`)
-- Linux (AF_PACKET and nftables response require Linux kernel ≥ 5.10)
 
-### Build
 
-```bash
-git clone https://github.com/ilijavlahovic24-bit/vigil
-cd vigil
-cargo build --release
-```
-
-### Run (pcap replay)
-
-```bash
-cargo run --release -- \
-  --mode replay \
-  --input data/CIC-IDS2017/Monday.pcap \
-  --rules rules/default.vrl
-```
-
-### Run (live capture)
-
-```bash
-sudo cargo run --release -- \
-  --mode live \
-  --interface eth0 \
-  --rules rules/default.vrl
-```
-
----
 
 ## Roadmap
 
@@ -176,6 +144,3 @@ MIT
 
 ---
 
-## Author
-
-Ilija Vlahović — [GitHub](https://github.com/ilijavlahovic24-bit) · [LinkedIn](https://linkedin.com/in/ilija-vlahovic-ba9946201)
