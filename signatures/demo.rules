@@ -1,0 +1,89 @@
+# Demo rules za NIDS
+# Format: action proto src_net src_port -> dst_net dst_port ( options )
+# Varijable se zamenjuju pre parsiranja.
+
+# --- SQL injection u URI ---
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"SQL injection - ' OR 1=1";
+    http_uri;
+    content:"' OR 1=1";
+    nocase;
+    sid:1000001; rev:1; priority:1; classtype:web-application-attack;
+)
+
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"SQL injection - UNION SELECT";
+    http_uri;
+    content:"UNION";
+    nocase;
+    content:"SELECT";
+    nocase;
+    sid:1000002; rev:1; priority:2; classtype:web-application-attack;
+)
+
+# --- XSS ---
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"XSS - <script> tag in URI";
+    http_uri;
+    content:"<script";
+    nocase;
+    sid:1000003; rev:1; priority:2; classtype:web-application-attack;
+)
+
+# --- Path traversal ---
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"Path traversal - ../ in URI";
+    http_uri;
+    content:"../";
+    sid:1000004; rev:1; priority:2; classtype:web-application-attack;
+)
+
+# --- Command injection ---
+alert tcp $HOME_NET any -> $EXTERNAL_NET $HTTP_PORTS (
+    msg:"Command injection - ; wget / curl";
+    http_uri;
+    pcre:"/;\s*(wget|curl|nc|bash)\s/i";
+    sid:1000005; rev:1; priority:1; classtype:web-application-attack;
+)
+
+# --- Suspicious User-Agent (sqlmap) ---
+alert tcp any any -> $HOME_NET $HTTP_PORTS (
+    msg:"Suspicious User-Agent - sqlmap";
+    http_user_agent;
+    content:"sqlmap";
+    nocase;
+    sid:1000006; rev:1; priority:2; classtype:web-application-attack;
+)
+
+# --- DNS: query ka .onion (Tor) ---
+alert udp $HOME_NET any -> any 53 (
+    msg:"DNS query to .onion domain";
+    dns_query;
+    content:".onion";
+    nocase;
+    sid:1000007; rev:1; priority:2; classtype:attempted-recon;
+)
+
+# --- DNS: TXT query (potencijalni tunneling) ---
+alert udp $HOME_NET any -> any 53 (
+    msg:"DNS TXT query - possible tunneling";
+    dns_query;
+    pcre:"/^.{40,}$/";
+    sid:1000008; rev:1; priority:3;
+)
+
+# --- TLS: SNI ka known C2 domenu ---
+alert tcp $HOME_NET any -> $EXTERNAL_NET 443 (
+    msg:"TLS SNI - known C2 domain";
+    tls_sni;
+    content:"evil.example.com";
+    nocase;
+    sid:1000009; rev:1; priority:1; classtype:trojan-activity;
+)
+
+# --- ICMP: large ping (potencijalni tunneling) ---
+alert icmp any any -> any any (
+    msg:"Large ICMP payload - possible tunneling";
+    content:"|de ad be ef|";
+    sid:1000010; rev:1; priority:3;
+)
