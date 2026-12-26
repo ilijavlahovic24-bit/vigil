@@ -8,6 +8,7 @@ import struct
 import time
 
 from core.packet import Packet
+from dpi.app_parsers import enrich_packet
 
 # EtherType consts
 ETH_P_IP = 0x0800
@@ -110,5 +111,5 @@ def parse_frame(frame: bytes) -> Packet:
             pkt.payload = udp["payload"]
         else:
             pkt.payload = l4
-
+    enrich_packet(pkt)  # app_proto and app_data
     return pkt
