@@ -8,7 +8,7 @@ Requires:
 
 Scapy captures packets via Npcap (Windows port of libpcap).
 We provide the raw bytes (`bytes(scapy_pkt)`) so that the same `parse_frame()`
-it works like on Linux — we keep the "learn bytes" approach.
+it works like on Linux - we keep the "learn bytes" approach.
 """
 
 import queue
@@ -39,7 +39,7 @@ def capture(iface: Optional[str] = None,
     iface: NPF device name (from list_interfaces()) or None = default
     promisc: ignored on Windows (scapy/Npcap catches by default)
     stop_event: threading.Event for graceful stop
-    timeout: timeout for queue.get() — for stop_event to be checked periodically
+    timeout: timeout for queue.get() - for stop_event to be checked periodically
     """
     try:
         from scapy.all import AsyncSniffer, conf
@@ -73,13 +73,13 @@ def capture(iface: Optional[str] = None,
         sniffer.start()
     except PermissionError as e:
         raise RuntimeError(
-            "Permission denied — run PowerShell as Administrator "
+            "Permission denied - run PowerShell as Administrator "
             "(right click -> 'Run as Administrator').\n"
             f"Original: {e}"
         ) from e
     except Exception as e:
         ifaces = list_interfaces()
-        iface_info = "\n ".join(ifaces) if ifaces else "(none — is Npcap installed?)"
+        iface_info = "\n ".join(ifaces) if ifaces else "(none - is Npcap installed?)"
         raise RuntimeError(
             f"Cannot start capture: {e}\n\n"
             f"Available interfaces:\n {iface_info}\n\n"

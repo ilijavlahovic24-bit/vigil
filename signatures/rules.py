@@ -2,12 +2,12 @@
 Rule model + parser for Snort/Suricata-style DSL.
 
 Components:
-- NetworkMatcher — matches IP address against CIDR / list / any / negation
-- PortMatcher — matches port against number / range / any / negation
-- ContentCondition — one `content:"..."` with options (nocase/depth/offset/buffer)
-- PcreCondition — one `pcre:"/regex/flags"`
-- Rule — all together: header + options + match() method
-- parse_rule() — parses a single line of DSL into a Rule object
+- NetworkMatcher - matches IP address against CIDR / list / any / negation
+- PortMatcher - matches port against number / range / any / negation
+- ContentCondition - one `content:"..."` with options (nocase/depth/offset/buffer)
+- PcreCondition - one `pcre:"/regex/flags"`
+- Rule - all together: header + options + match() method
+- parse_rule() - parses a single line of DSL into a Rule object
 """
 
 from dataclasses import dataclass, field
@@ -17,7 +17,7 @@ import re
 
 
 # ---------------------------------------------------------------------------
-# Buffer extraction — gde se content matchuje
+# Buffer extraction - gde se content matchuje
 # ---------------------------------------------------------------------------
 
 def get_buffer(pkt, buffer_name: str) -> Optional[bytes]:
@@ -265,10 +265,10 @@ def split_options(s: str) -> List[str]:
 def unescape_content(s: str) -> bytes:
     """
     Decodes Snort content escape sequences:
-    \\xNN — hex byte
-    |NN NN| — inline hex
-    \\n, \\r, \\t, \\\\, \\" — standard
-    the rest — literally
+    \\xNN - hex byte
+    |NN NN| - inline hex
+    \\n, \\r, \\t, \\\\, \\" - standard
+    the rest - literally
     """
     result = bytearray()
     i = 0

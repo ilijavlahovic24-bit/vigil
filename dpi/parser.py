@@ -1,7 +1,7 @@
 """
 L2-L4 parsing: Ethernet -> IPv4 -> TCP/UDP.
 
-Pure Python — runs identically on Windows and Linux.
+
 """
 import socket
 import struct

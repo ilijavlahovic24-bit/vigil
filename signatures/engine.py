@@ -1,9 +1,9 @@
 """
-SignatureEngine — loads rules and matches them over Packets.
+SignatureEngine - loads rules and matches them over Packets.
 
 Two modes:
 - LINEAR: iterate through all rules, check each one (simple, slow)
-- FAST_PATTERN: Aho-Corasick prefilter — checks only rules linearly
+- FAST_PATTERN: Aho-Corasick prefilter - checks only rules linearly
 whose fast pattern appeared in the payload (Suricata style)
 
 Default: FAST_PATTERN (if there is at least one rule with content).
