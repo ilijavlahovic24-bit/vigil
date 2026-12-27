@@ -1,11 +1,3 @@
-"""
-SIEM Event model - a single format for all detections.
-
-All sources (signatures, anomalies) are translated into Event before entering the
-aggregation / correlation / alerting / response. It allows everything
-downstream works with one type, without knowledge of the source.
-"""
-
 from dataclasses import dataclass, field, asdict
 from enum import IntEnum
 from typing import Optional, List, Dict, Any
@@ -14,7 +6,7 @@ import json
 
 
 # ---------------------------------------------------------------------------
-# Severity — IntEnum with rank (0=lowest, 3=highest)
+# Severity - IntEnum with rank (0=lowest, 3=highest)
 # ---------------------------------------------------------------------------
 
 class Severity(IntEnum):
@@ -22,10 +14,6 @@ class Severity(IntEnum):
     MEDIUM = 1
     HIGH = 2
     CRITICAL = 3
-
-    @property
-    def name_str(self) -> str:
-        return self.name   # "LOW", "MEDIUM", ...
 
     @classmethod
     def from_string(cls, s: str) -> "Severity":
@@ -36,7 +24,7 @@ class Severity(IntEnum):
 
 
 def severity_from_priority(priority: int) -> Severity:
-    #Snort-style priority 1-4 -> Severity
+    """Snort-style priority 1-4 -> Severity."""
     return {
         1: Severity.CRITICAL,
         2: Severity.HIGH,
@@ -68,34 +56,40 @@ class NetworkContext:
 
 @dataclass
 class Event:
+    # Identity
     id: str = field(default_factory=lambda: str(uuid4()))
     timestamp: float = 0.0
 
     # Classification
-    event_type: str = "detection"       # "signature" | "anomaly" | "incident" | "response" | "system"
+    event_type: str = "detection"
     severity: Severity = Severity.MEDIUM
-    source: str = ""                    # "sig:1000001" | "anomaly:port_scan"
-    category: str = ""                  # "recon" | "exploit" | "exfil" | "c2" | "dos" | "malware" | "auth" | "lateral"
+    source: str = ""
+    category: str = ""
 
-    # Network context (optional — eg system event no IP)
+    # Network context
     network: Optional[NetworkContext] = None
 
+    # Description
     description: str = ""
 
+    # MITRE ATT&CK
     mitre_ids: List[str] = field(default_factory=list)
 
+    # Tags
     tags: List[str] = field(default_factory=list)
 
+    # Raw data from the detector
     raw: Dict[str, Any] = field(default_factory=dict)
 
+    # Enrichment / future use
     metadata: Dict[str, Any] = field(default_factory=dict)
 
-    # ------------------------------------------------------------------
-    # Deduplication key - semantic key (without UUID and timestamp)
+    count: int = 1
+    last_seen: Optional[float] = None
+
     # ------------------------------------------------------------------
 
     def dedup_key(self) -> str:
-        #Two events with the same dedup_key in a short window = one event.
         n = self.network
         return "|".join([
             self.source,
@@ -104,8 +98,9 @@ class Event:
             (n.dst_ip if n else "") or "",
         ])
 
-    # ------------------------------------------------------------------
-    # Serialization
+    def effective_last_seen(self) -> float:
+        return self.last_seen if self.last_seen is not None else self.timestamp
+
     # ------------------------------------------------------------------
 
     def to_dict(self) -> Dict[str, Any]:
@@ -121,6 +116,8 @@ class Event:
             "tags": list(self.tags),
             "raw": self.raw,
             "metadata": self.metadata,
+            "count": self.count,
+            "last_seen": self.last_seen,
         }
         if self.network is not None:
             d["network"] = self.network.to_dict()
@@ -145,7 +142,7 @@ class Event:
 # ---------------------------------------------------------------------------
 
 def event_from_detection(det) -> Event:
-    #Converts signatures.engine.Detection to Event
+    """Converts signatures.engine.Detection into an Event."""
     proto = None
     app_proto = None
     if det.packet:
@@ -162,14 +159,8 @@ def event_from_detection(det) -> Event:
     )
 
     severity = severity_from_priority(det.priority)
-
-    # Classification: classtype -> category
     category = _classtype_to_category(det.classtype)
-
-    # MITER IDs from tags (eg "mitre:T1190" -> "T1190")
     mitre_ids = _extract_mitre(det.tags)
-
-    # Remove "mitre:..." from tags (already in mitre_ids)
     clean_tags = [t for t in det.tags if not t.startswith("mitre:")]
 
     raw = {
@@ -179,7 +170,6 @@ def event_from_detection(det) -> Event:
         "priority": det.priority,
         "classtype": det.classtype,
     }
-    # Packet preview (hex) — the first 64 bytes of the payload
     if det.packet and det.packet.payload:
         raw["payload_preview"] = det.packet.payload[:64].hex()
 
@@ -198,7 +188,7 @@ def event_from_detection(det) -> Event:
 
 
 def event_from_anomaly(alert) -> Event:
-    # Converts anomaly.detectors.AnomalyAlert to Event.
+    """Converts anomaly.detectors.AnomalyAlert into an Event."""
     proto = None
     app_proto = None
     if alert.packet:
@@ -215,7 +205,6 @@ def event_from_anomaly(alert) -> Event:
     )
 
     severity = Severity.from_string(alert.severity)
-
     category = _detector_to_category(alert.detector)
     mitre_ids = _extract_mitre(alert.tags)
     clean_tags = [t for t in alert.tags if not t.startswith("mitre:")]
@@ -279,7 +268,7 @@ def _detector_to_category(detector: str) -> str:
 
 
 def _extract_mitre(tags: List[str]) -> List[str]:
-    #Extracts 'T1234' from tags of type 'mitre:T1234'
+    """Extracts 'T1234' from tags like 'mitre:T1234'."""
     out = []
     for t in tags:
         if t.startswith("mitre:"):
