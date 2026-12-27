@@ -1,0 +1,41 @@
+# NIDS config example (Windows)
+# Save as config.yaml in project root
+
+
+interface: null
+promiscuous: true
+
+home_net:
+  - 192.168.0.0/16
+  - 10.0.0.0/8
+
+rules_file: rules/demo.rules
+
+anomaly_enabled: true
+
+store_ring_size: 10000
+store_dedup_window: 5.0
+store_retention: 3600.0
+events_jsonl_path: logs/events.jsonl
+
+correlation_enabled: true
+
+alerting_enabled: true
+alerting_dedup_window: 300.0
+alerts_jsonl_path: logs/alerts.jsonl
+alerting_console: true
+alerting_slack_mock: false
+alerting_email_mock: false
+alerting_syslog_mock: false
+
+# Response: dry_run=true means nothing actually touches the firewall.
+# Set dry_run=false to use Windows Firewall (requires admin PowerShell).
+response_enabled: true
+response_dry_run: true
+response_min_severity: HIGH
+response_block_ttl: 600.0
+response_max_per_minute: 20
+response_allowlist:
+  - 192.168.1.1
+  - 8.8.8.8
+  - 1.1.1.1

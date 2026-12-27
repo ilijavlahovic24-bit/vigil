@@ -1,4 +1,4 @@
-
+import os
 from abc import ABC, abstractmethod
 import json
 from typing import Optional
@@ -65,6 +65,9 @@ class JsonlChannel(Channel):
 
     def __init__(self, path: str):
         self.path = path
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
         self._fp = open(path, "a", encoding="utf-8")
 
     def send(self, alert: Alert) -> bool:

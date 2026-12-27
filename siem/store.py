@@ -1,5 +1,5 @@
 #EventStore - store events in memory (ring buffer) and on disk (JSONL).
-
+import os
 from collections import deque
 from typing import Dict, List, Optional
 import json
@@ -30,6 +30,9 @@ class EventStore:
         # JSONL fajl
         self._jsonl_fp = None
         if jsonl_path:
+            parent = os.path.dirname(jsonl_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
             self._jsonl_fp = open(jsonl_path, "a", encoding="utf-8")
 
     # ------------------------------------------------------------------

@@ -60,17 +60,51 @@ class SignatureEngine:
         self._ac = ac
 
     def load_rules_file(self, path: str, variables: Optional[Dict[str, str]] = None) -> None:
+        """
+        Loads rules from a .rules file (Snort/Suricata format).
+
+        Rules can span multiple lines — we accumulate lines into a buffer
+        until `parse_rule` succeeds (i.e. balanced parens and complete rule).
+        Blank lines and `#` comments are skipped.
+        """
         variables = variables or {}
         new_rules = []
+
         with open(path, "r", encoding="utf-8") as f:
-            for line_no, line in enumerate(f, 1):
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                try:
-                    new_rules.append(parse_rule(line, variables))
-                except Exception as e:
-                    print(f"[rules] Error in line {line_no}: {e}")
+            lines = f.readlines()
+
+        buffer: list = []
+        rule_start_line = 0
+        MAX_RULE_LINES = 20  # safety cap for malformed rules
+
+        for line_no, raw_line in enumerate(lines, 1):
+            stripped = raw_line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+
+            if not buffer:
+                rule_start_line = line_no
+
+            buffer.append(stripped)
+            rule_text = " ".join(buffer)
+
+            try:
+                rule = parse_rule(rule_text, variables)
+            except Exception:
+                # Rule not complete yet (missing closing paren etc.) — keep accumulating
+                if len(buffer) >= MAX_RULE_LINES:
+                    print(f"[rules] Error near line {rule_start_line}: "
+                          f"could not parse rule after {MAX_RULE_LINES} lines")
+                    buffer = []
+                continue
+
+            # Success — rule is complete
+            new_rules.append(rule)
+            buffer = []
+
+        if buffer:
+            print(f"[rules] Warning: incomplete rule starting at line {rule_start_line}")
+
         self.rules = new_rules
         self._fp_rules = {}
         self._always_check = []
